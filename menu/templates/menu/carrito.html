@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Carrito | FlowBar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .neon-text { color: #00E5FF; text-shadow: 0 0 10px rgba(0, 229, 255, 0.5); }
+        .bg-dark { background-color: #121212; }
+        .card-bg { background-color: #1E1E1E; }
+    </style>
+</head>
+<body class="bg-dark text-white font-sans min-h-screen flex flex-col">
+
+    <!-- Header con botón atrás -->
+    <header class="p-5 flex items-center justify-between bg-dark border-b border-gray-800">
+        <div class="flex items-center">
+            <a href="{% url 'carta' %}" class="mr-4 text-[#00E5FF]">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                </svg>
+            </a>
+            <h1 class="text-2xl font-bold neon-text">Mi Carrito</h1>
+        </div>
+        {% if mesa_actual %}
+        <span class="text-xs font-bold px-3 py-1 rounded-full bg-[#1E1E1E] border border-[#00E5FF]/40 text-[#00E5FF]">
+            Mesa {{ mesa_actual }}
+        </span>
+        {% endif %}
+    </header>
+
+    <!-- Lista de Items -->
+    <main class="flex-1 p-5 overflow-y-auto">
+        {% if items %}
+            {% for item in items %}
+            <div class="card-bg p-4 rounded-xl mb-4 flex flex-col gap-3">
+                
+                <!-- Fila superior: Nombre, precio unitario y botón eliminar -->
+                <div class="flex justify-between items-start gap-2">
+                    <div>
+                        <h3 class="font-bold text-lg text-white leading-snug">{{ item.product.descripcion }}</h3>
+                        <p class="text-[#00E5FF] text-xs">${{ item.product.precio }} c/u</p>
+                    </div>
+                    
+                    <a href="{% url 'remove_from_cart' item.product.id_producto %}" 
+                       class="text-gray-500 hover:text-red-500 transition-colors p-1.5 rounded-full hover:bg-red-500/10"
+                       title="Eliminar producto"
+                       onclick="return confirm('¿Estás seguro de eliminar este producto?');">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                        </svg>
+                    </a>
+                </div>
+
+                <!-- Fila inferior: Selector - / + y Subtotal -->
+                <div class="flex justify-between items-center pt-2 border-t border-gray-800/80">
+                    <div class="flex items-center gap-3 bg-black/50 border border-gray-700 rounded-full px-2 py-1">
+                        <a href="{% url 'decrease_from_cart' item.product.id_producto %}"
+                           class="w-7 h-7 rounded-full bg-gray-800 hover:bg-gray-700 text-white font-bold flex items-center justify-center transition-colors"
+                           title="Restar unidad">
+                            −
+                        </a>
+                        <span class="min-w-[1.5rem] text-center font-bold text-sm text-white">{{ item.quantity }}</span>
+                        <a href="{% url 'add_to_cart' item.product.id_producto %}"
+                           class="w-7 h-7 rounded-full bg-[#00E5FF] text-black font-bold flex items-center justify-center hover:opacity-90 transition-opacity shadow-[0_0_8px_rgba(0,229,255,0.4)]"
+                           title="Agregar unidad">
+                            +
+                        </a>
+                    </div>
+
+                    <span class="text-xl font-bold text-white">${{ item.subtotal }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        
+        {% else %}
+            <div class="text-center mt-20 text-gray-500">
+                <p class="mb-4 text-lg">Tu carrito está vacío 😢</p>
+                <a href="{% url 'carta' %}" class="px-6 py-3 bg-[#1E1E1E] text-[#00E5FF] rounded-full font-bold border border-[#00E5FF] hover:bg-[#00E5FF] hover:text-black transition-colors inline-block">
+                    Ir a la carta
+                </a>
+            </div>
+        {% endif %}
+    </main>
+
+    <!-- Resumen, Entrega (Mesa o Barra), Forma de Pago y Confirmación -->
+    {% if items %}
+    <footer class="p-5 bg-black border-t border-gray-800 sticky bottom-0">
+        <form method="POST" action="{% url 'checkout' %}">
+            {% csrf_token %}
+
+            <!-- Tipo de Entrega: En Mesa o Retiro en Barra -->
+            <div class="mb-3">
+                <p class="text-sm font-semibold text-gray-300 mb-2">¿Dónde entregamos tu pedido?</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="tipo_entrega" value="mesa" class="peer sr-only"
+                               {% if mesa_actual %}checked{% endif %}
+                               onchange="actualizarEntrega()">
+                        <div class="text-center py-2.5 px-2 rounded-xl border border-gray-700 bg-[#1E1E1E] text-gray-300 text-xs font-bold transition-all peer-checked:border-[#00E5FF] peer-checked:bg-[#00E5FF]/15 peer-checked:text-[#00E5FF] peer-checked:shadow-[0_0_10px_rgba(0,229,255,0.25)]">
+                            En Mesa
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="tipo_entrega" value="barra" class="peer sr-only"
+                               {% if not mesa_actual %}checked{% endif %}
+                               onchange="actualizarEntrega()">
+                        <div class="text-center py-2.5 px-2 rounded-xl border border-gray-700 bg-[#1E1E1E] text-gray-300 text-xs font-bold transition-all peer-checked:border-[#00E5FF] peer-checked:bg-[#00E5FF]/15 peer-checked:text-[#00E5FF] peer-checked:shadow-[0_0_10px_rgba(0,229,255,0.25)]">
+                            Retiro en Barra
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Campo Número de Mesa (solo visible si elige En Mesa) -->
+            <div id="campo-mesa-wrapper" class="flex items-center justify-between mb-4 {% if not mesa_actual %}hidden{% endif %}">
+                <label for="mesa" class="text-sm font-semibold text-gray-300">Número de Mesa</label>
+                <input type="number" id="mesa" name="mesa" min="1" max="200" step="1"
+                       value="{{ mesa_actual|default:'' }}"
+                       placeholder="Ej: 5"
+                       {% if mesa_actual %}required{% endif %}
+                       class="w-24 bg-[#1E1E1E] border border-gray-700 focus:border-[#00E5FF] focus:outline-none rounded-xl px-3 py-2 text-right font-bold text-white">
+            </div>
+
+            <!-- Selector de Forma de Pago -->
+            <div class="mb-4">
+                <p class="text-sm font-semibold text-gray-300 mb-2">Forma de Pago</p>
+                <div class="grid grid-cols-3 gap-2">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="forma_pago" value="Tarjeta" class="peer sr-only" checked>
+                        <div class="text-center py-2.5 px-2 rounded-xl border border-gray-700 bg-[#1E1E1E] text-gray-300 text-xs font-bold transition-all peer-checked:border-[#00E5FF] peer-checked:bg-[#00E5FF]/15 peer-checked:text-[#00E5FF] peer-checked:shadow-[0_0_10px_rgba(0,229,255,0.25)]">
+                            Tarjeta
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="forma_pago" value="Efectivo" class="peer sr-only">
+                        <div class="text-center py-2.5 px-2 rounded-xl border border-gray-700 bg-[#1E1E1E] text-gray-300 text-xs font-bold transition-all peer-checked:border-[#00E5FF] peer-checked:bg-[#00E5FF]/15 peer-checked:text-[#00E5FF] peer-checked:shadow-[0_0_10px_rgba(0,229,255,0.25)]">
+                            Efectivo
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="forma_pago" value="Transferencia" class="peer sr-only">
+                        <div class="text-center py-2.5 px-2 rounded-xl border border-gray-700 bg-[#1E1E1E] text-gray-300 text-xs font-bold transition-all peer-checked:border-[#00E5FF] peer-checked:bg-[#00E5FF]/15 peer-checked:text-[#00E5FF] peer-checked:shadow-[0_0_10px_rgba(0,229,255,0.25)]">
+                            Transferencia
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Total -->
+            <div class="flex justify-between mb-4 text-lg font-bold pt-2 border-t border-gray-800">
+                <span>Total</span>
+                <span class="neon-text">${{ total_price }}</span>
+            </div>
+
+            <button type="submit" class="w-full bg-[#00E5FF] text-black py-4 rounded-xl font-bold text-lg shadow-[0_0_15px_rgba(0,229,255,0.5)] hover:opacity-90 block text-center transition-opacity">
+                Pagar y Pedir
+            </button>
+        </form>
+    </footer>
+
+    <script>
+        function actualizarEntrega() {
+            const seleccionado = document.querySelector('input[name="tipo_entrega"]:checked').value;
+            const wrapper = document.getElementById('campo-mesa-wrapper');
+            const inputMesa = document.getElementById('mesa');
+
+            if (seleccionado === 'mesa') {
+                wrapper.classList.remove('hidden');
+                inputMesa.required = true;
+                if (!inputMesa.value) {
+                    inputMesa.focus();
+                }
+            } else {
+                wrapper.classList.add('hidden');
+                inputMesa.required = false;
+                inputMesa.value = '';
+            }
+        }
+    </script>
+    {% endif %}
+
+</body>
+</html>

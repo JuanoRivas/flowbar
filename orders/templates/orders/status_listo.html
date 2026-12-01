@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if pedido.estado == 'ENTREGADO' %}¡Pedido Entregado!{% else %}¡Pedido Listo!{% endif %} | FlowBar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .bg-dark {
+            background-color: #121212;
+            background-image: radial-gradient(circle at 50% 35%, rgba(34, 197, 94, 0.12) 0%, rgba(18, 18, 18, 1) 65%);
+        }
+        .card-bg { background-color: #1E1E1E; }
+        .text-green-neon { color: #4ADE80; text-shadow: 0 0 12px rgba(74, 222, 128, 0.5); }
+        .bg-green-circle { background-color: #22C55E; }
+        .btn-cyan { background-color: #67E8F9; color: black; }
+    </style>
+</head>
+<body class="bg-dark text-white font-sans min-h-[100dvh] flex flex-col items-center justify-center px-6 py-6 relative">
+
+    <div class="w-full max-w-sm md:max-w-md flex flex-col items-center">
+        <!-- Círculo Check Verde (Animado) -->
+        <div class="mb-5 relative">
+            <div class="w-24 h-24 rounded-full bg-green-900/30 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse"></div>
+            <div class="w-16 h-16 md:w-20 md:h-20 rounded-full bg-green-circle flex items-center justify-center relative z-10 shadow-[0_0_24px_rgba(34,197,94,0.6)]">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="white" class="w-8 h-8 md:w-10 md:h-10">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- Título dinámico según estado y tipo de entrega -->
+        <h1 class="text-3xl md:text-4xl font-black text-green-neon text-center mb-6 uppercase leading-tight tracking-wide">
+            {% if pedido.estado == 'ENTREGADO' %}
+                ¡Pedido<br>Entregado!
+            {% elif pedido.mesa %}
+                ¡Pedido Listo<br>para Mesa!
+            {% else %}
+                ¡Listo para<br>retirar!
+            {% endif %}
+        </h1>
+
+        <!-- Tarjeta de Información -->
+        <div class="card-bg w-full rounded-3xl p-6 md:p-8 text-center shadow-2xl border border-gray-800">
+            <p class="text-gray-400 text-xs md:text-sm uppercase tracking-widest mb-1">Pedido N°</p>
+            <h2 class="text-5xl md:text-6xl font-black text-[#00E5FF] mb-5">#{{ pedido.id_pedido }}</h2>
+
+            {% if pedido.estado == 'ENTREGADO' %}
+                <p class="text-gray-300 text-base md:text-lg mb-1">Entregado en</p>
+                <p class="text-2xl md:text-3xl font-bold text-green-500">
+                    {% if pedido.mesa %}Mesa {{ pedido.mesa }}{% else %}Barra{% endif %}
+                </p>
+            {% elif pedido.mesa %}
+                <p class="text-gray-300 text-base md:text-lg mb-1">Servicio en</p>
+                <p class="text-2xl md:text-3xl font-bold text-green-500">Mesa {{ pedido.mesa }}</p>
+            {% else %}
+                <p class="text-gray-300 text-base md:text-lg mb-1">Retira en</p>
+                <p class="text-2xl md:text-3xl font-bold text-green-500">
+                    Estación {{ pedido.id_trabajador.id_trabajador|default:"Barra" }}
+                </p>
+            {% endif %}
+        </div>
+
+        <!-- Botón Volver -->
+        <div class="w-full mt-6">
+            <a href="{% url 'carta' %}" class="block w-full btn-cyan hover:bg-cyan-400 font-bold text-base md:text-lg py-3.5 md:py-4 rounded-full text-center shadow-[0_0_15px_rgba(103,232,249,0.4)] transition-all">
+                Volver al Inicio
+            </a>
+        </div>
+    </div>
+
+</body>
+</html>
